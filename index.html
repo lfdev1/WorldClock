@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorldClock — lfdev</title>
+  <style>
+    :root {
+      --bg-main: #060912;
+      --panel-bg: #101626;
+      --card-bg: #172036;
+      --border: rgba(56, 189, 248, 0.22);
+      --cyan: #38bdf8;
+      --cyan-hover: #0284c7;
+      --gold: #fbbf24;
+      --purple: #8b5cf6;
+      --green: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #13223d, var(--bg-main) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: rgba(16, 22, 38, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      color: var(--cyan);
+      font-weight: 900;
+      letter-spacing: 0.4px;
+    }
+
+    .dev-tag {
+      background: rgba(139, 92, 246, 0.22);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      color: #c4b5fd;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, .btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 7px 11px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn-cyan {
+      background: var(--cyan-hover);
+      border-color: var(--cyan);
+    }
+
+    .container {
+      flex: 1;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Painel de Simulação de Horário */
+    .planner-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .planner-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    /* Grade de Relógios */
+    .clocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .clock-card {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s, border-color 0.2s;
+    }
+
+    .clock-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+    }
+
+    .clock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .city-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .tz-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .day-badge {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .day-badge.night {
+      background: rgba(139, 92, 246, 0.2);
+      color: #c4b5fd;
+    }
+
+    .digital-time {
+      font-size: 2.15rem;
+      font-weight: 900;
+      color: var(--cyan);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.5px;
+    }
+
+    .clock-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .del-btn:hover {
+      color: #ef4444;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>🌍 WorldClock</h1>
+      <span class="dev-tag">lfdev</span>
+    </div>
+
+    <div class="top-actions">
+      <select id="city-picker" aria-label="Adicionar cidade"></select>
+      <button type="button" id="btn-add-city" class="btn btn-cyan">➕ Adicionar</button>
+      <select id="lang-select" aria-label="Idioma">
+        <option value="pt-BR">🇧🇷 PT-BR</option>
+        <option value="pt-PT">🇵🇹 PT-PT</option>
+        <option value="en-US">🇺🇸 EN-US</option>
+        <option value="en-GB">🇬🇧 EN-GB</option>
+        <option value="de">🇩🇪 DE</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="planner-card">
+      <div class="planner-top">
+        <strong id="lbl-planner" style="color:var(--cyan); font-size:0.96rem;">🕒 Simulador de Horário Global (Reuniões &amp; Viagens)</strong>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="offset-badge" style="font-size:0.84rem; color:var(--gold); font-weight:700;">Ao Vivo (Agora)</span>
+          <button type="button" id="btn-now" class="btn" style="padding:5px 10px; font-size:0.8rem;">🔄 Agora</button>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <span style="font-size:0.78rem; color:var(--text-muted);">-12h</span>
+        <input type="range" id="hour-slider" min="-720" max="720" step="15" value="0">
+        <span style="font-size:0.78rem; color:var(--text-muted);">+12h</span>
+      </div>
+    </section>
+
+    <section class="clocks-grid" id="clocks-grid"></section>
+  </main>
+
+  <footer class="footer">
+    <span>lfdev • Global Timezone &amp; Meeting Planner • 100% Offline</span>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'lfdev_worldclock_cities_v1';
+
+    const I18N = {
+      'pt-BR': {
+        pageTitle: 'WorldClock — lfdev',
+        addBtn: '➕ Adicionar',
+        plannerTitle: '🕒 Simulador de Horário Global (Reuniões & Viagens)',
+        liveNow: 'Ao Vivo (Agora)',
+        nowBtn: '🔄 Agora',
+        day: '☀️ Dia',
+        night: '🌙 Noite',
+        offsetLabel: (mins) => {
+          if (mins === 0) return 'Ao Vivo (Agora)';
+          const sign = mins > 0 ? '+' : '-';
+          const abs = Math.abs(mins);
+          const h = Math.floor(abs / 60);
+          const m = abs % 60;
+          return `Simulado: ${sign}${h}h${m ? ` ${m}m` : ''}`;
+        }
+      },
+      'pt-PT': {
+        pageTitle: 'WorldClock — lfdev',
+        addBtn: '➕ Adicionar',
+        plannerTitle: '🕒 Simulador de Fuso Horário Global',
+        liveNow: 'Em Direto (Agora)',
+        nowBtn: '🔄 Agora',
+        day: '☀️ Dia',
+        night: '🌙 Noite',
+        offsetLabel: (mins) => {
+          if (mins === 0) return 'Em Direto (Agora)';
+          const sign = mins > 0 ? '+' : '-';
+          const abs = Math.abs(mins);
+          const h = Math.floor(abs / 60);
+          const m = abs % 60;
+          return `Simulado: ${sign}${h}h${m ? ` ${m}m` : ''}`;
+        }
+      },
+      'en-US': {
+        pageTitle: 'WorldClock — lfdev',
+        addBtn: '➕ Add City',
+        plannerTitle: '🕒 Global Time & Meeting Planner',
+        liveNow: 'Live (Now)',
+        nowBtn: '🔄 Reset Now',
+        day: '☀️ Day',
+        night: '🌙 Night',
+        offsetLabel: (mins) => {
+          if (mins === 0) return 'Live (Now)';
+          const sign = mins > 0 ? '+' : '-';
+          const abs = Math.abs(mins);
+          const h = Math.floor(abs / 60);
+          const m = abs % 60;
+          return `Offset: ${sign}${h}h${m ? ` ${m}m` : ''}`;
+        }
+      },
+      'en-GB': {
+        pageTitle: 'WorldClock — lfdev',
+        addBtn: '➕ Add City',
+        plannerTitle: '🕒 Global Time & Meeting Planner',
+        liveNow: 'Live (Now)',
+        nowBtn: '🔄 Reset Now',
+        day: '☀️ Day',
+        night: '🌙 Night',
+        offsetLabel: (mins) => {
+          if (mins === 0) return 'Live (Now)';
+          const sign = mins > 0 ? '+' : '-';
+          const abs = Math.abs(mins);
+          const h = Math.floor(abs / 60);
+          const m = abs % 60;
+          return `Offset: ${sign}${h}h${m ? ` ${m}m` : ''}`;
+        }
+      },
+      'de': {
+        pageTitle: 'WorldClock — lfdev',
+        addBtn: '➕ Hinzufügen',
+        plannerTitle: '🕒 Weltzeit- & Meeting-Planer',
+        liveNow: 'Live (Jetzt)',
+        nowBtn: '🔄 Jetzt',
+        day: '☀️ Tag',
+        night: '🌙 Nacht',
+        offsetLabel: (mins) => {
+          if (mins === 0) return 'Live (Jetzt)';
+          const sign = mins > 0 ? '+' : '-';
+          const abs = Math.abs(mins);
+          const h = Math.floor(abs / 60);
+          const m = abs % 60;
+          return `Versatz: ${sign}${h}h${m ? ` ${m}m` : ''}`;
+        }
+      }
+    };
+
+    const ALL_CITIES = [
+      { id: 'rio', name: 'Rio de Janeiro / SP', tz: 'America/Sao_Paulo' },
+      { id: 'lisbon', name: 'Lisboa', tz: 'Europe/Lisbon' },
+      { id: 'london', name: 'Londres', tz: 'Europe/London' },
+      { id: 'berlin', name: 'Berlim', tz: 'Europe/Berlin' },
+      { id: 'ny', name: 'Nova York', tz: 'America/New_York' },
+      { id: 'la', name: 'Los Angeles', tz: 'America/Los_Angeles' },
+      { id: 'tokyo', name: 'Tóquio', tz: 'Asia/Tokyo' },
+      { id: 'dubai', name: 'Dubai', tz: 'Asia/Dubai' },
+      { id: 'sydney', name: 'Sydney', tz: 'Australia/Sydney' },
+      { id: 'buenos', name: 'Buenos Aires', tz: 'America/Argentina/Buenos_Aires' }
+    ];
+
+    let activeIds = JSON.parse(localStorage.getItem(STORAGE_KEY) || '["rio","lisbon","ny","tokyo","berlin","london"]');
+    let offsetMinutes = 0;
+
+    const langSelect = document.getElementById('lang-select');
+    const cityPicker = document.getElementById('city-picker');
+    const hourSlider = document.getElementById('hour-slider');
+    const offsetBadge = document.getElementById('offset-badge');
+    const clocksGrid = document.getElementById('clocks-grid');
+
+    function t() {
+      return I18N[langSelect.value] || I18N['pt-BR'];
+    }
+
+    function populateCityPicker() {
+      cityPicker.innerHTML = ALL_CITIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+
+    function renderClocks() {
+      const lang = t();
+      const targetDate = new Date(Date.now() + offsetMinutes * 60000);
+      offsetBadge.textContent = lang.offsetLabel(offsetMinutes);
+
+      clocksGrid.innerHTML = activeIds
+        .map(id => {
+          const city = ALL_CITIES.find(c => c.id === id);
+          if (!city) return '';
+
+          const timeStr = targetDate.toLocaleTimeString(langSelect.value, {
+            timeZone: city.tz,
+            hour: '2-digit',
+            minute: '2-digit',
+            second: offsetMinutes === 0 ? '2-digit' : undefined,
+            hour12: false
+          });
+
+          const dateStr = targetDate.toLocaleDateString(langSelect.value, {
+            timeZone: city.tz,
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short'
+          });
+
+          const hour24 = Number(
+            targetDate.toLocaleTimeString('en-US', {
+              timeZone: city.tz,
+              hour: '2-digit',
+              hour12: false
+            })
+          );
+          const isNight = hour24 < 6 || hour24 >= 19;
+
+          return `
+            <article class="clock-card">
+              <div class="clock-header">
+                <div>
+                  <div class="city-name">${city.name}</div>
+                  <div class="tz-sub">${city.tz}</div>
+                </div>
+                <span class="day-badge ${isNight ? 'night' : ''}">${isNight ? lang.night : lang.day}</span>
+              </div>
+
+              <div class="digital-time">${timeStr}</div>
+
+              <div class="clock-footer">
+                <span>${dateStr}</span>
+                <button type="button" class="del-btn" data-remove="${city.id}" title="Remover">✕</button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+
+      clocksGrid.querySelectorAll('[data-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeIds = activeIds.filter(item => item !== btn.dataset.remove);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(activeIds));
+          renderClocks();
+        });
+      });
+    }
+
+    function applyTranslations() {
+      const lang = t();
+      document.documentElement.lang = langSelect.value;
+      document.title = lang.pageTitle;
+      document.getElementById('btn-add-city').textContent = lang.addBtn;
+      document.getElementById('lbl-planner').textContent = lang.plannerTitle;
+      document.getElementById('btn-now').textContent = lang.nowBtn;
+      renderClocks();
+    }
+
+    document.getElementById('btn-add-city').addEventListener('click', () => {
+      const id = cityPicker.value;
+      if (!activeIds.includes(id)) {
+        activeIds.push(id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activeIds));
+        renderClocks();
+      }
+    });
+
+    hourSlider.addEventListener('input', () => {
+      offsetMinutes = parseInt(hourSlider.value, 10) || 0;
+      renderClocks();
+    });
+
+    document.getElementById('btn-now').addEventListener('click', () => {
+      offsetMinutes = 0;
+      hourSlider.value = 0;
+      renderClocks();
+    });
+
+    langSelect.addEventListener('change', applyTranslations);
+
+    populateCityPicker();
+    applyTranslations();
+    setInterval(() => {
+      if (offsetMinutes === 0) renderClocks();
+    }, 1000);
+  </script>
+</body>
+</html>
